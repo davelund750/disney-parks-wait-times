@@ -12,6 +12,10 @@ kiosks installed whatever was on `main` each week.
 
 ## Unreleased
 
+No current unreleased changes.
+
+## 2.1.2 - 2026-12-04
+
 ### Fixed
 - Setting up a kiosk on the newest Raspberry Pi OS (December 2026) stopped
   partway, leaving a blank desktop instead of the wait times, because that
