@@ -12,7 +12,12 @@ kiosks installed whatever was on `main` each week.
 
 ## Unreleased
 
-No current unreleased changes.
+### Fixed
+- When setting up a kiosk from the SD card failed (for example with no
+  internet), it was meant to try again at every restart, but on current
+  Raspberry Pi OS it never did, leaving the plain desktop. It now tries
+  again at each restart until it succeeds, and each try installs the
+  newest release, including one made since the last try.
 
 ## 2.1.2 - 2026-12-04
 

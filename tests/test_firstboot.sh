@@ -22,11 +22,13 @@ export DPWT_NETWORK_TRIES=1
 export DPWT_UNIT_DIR="$WORK/units"
 export DPWT_SYSTEMCTL="$WORK/systemctl"
 export DPWT_REBOOT_CMD="$WORK/reboot"
+export DPWT_CLOUD_INIT="$WORK/cloud-init"
 mkdir -p "$DPWT_FIRSTBOOT_HOME" "$DPWT_UNIT_DIR"
 # Stand-ins that record how they were called.
 printf '#!/usr/bin/env bash\necho "$*" >> "%s/systemctl.calls"\n' "$WORK" > "$DPWT_SYSTEMCTL"
 printf '#!/usr/bin/env bash\ntouch "%s/rebooted"\n' "$WORK" > "$DPWT_REBOOT_CMD"
-chmod +x "$DPWT_SYSTEMCTL" "$DPWT_REBOOT_CMD"
+printf '#!/usr/bin/env bash\necho "$*" >> "%s/cloud-init.calls"\n' "$WORK" > "$DPWT_CLOUD_INIT"
+chmod +x "$DPWT_SYSTEMCTL" "$DPWT_REBOOT_CMD" "$DPWT_CLOUD_INIT"
 
 failures=0
 pass() { echo "  ok    $1"; }
@@ -68,11 +70,16 @@ make_boot "$WORK/github.git"
 bash "$BOOT/disney-parks-firstboot.sh" enable
 check "writes the service" [ -f "$UNIT" ]
 check "which runs the script's install step" grep -qx "ExecStart=/bin/bash $BOOT/disney-parks-firstboot.sh install" "$UNIT"
-check "once online, after Imager's own setup" grep -qx "After=network-online.target cloud-final.service" "$UNIT"
+check "once online" grep -qx "After=network-online.target" "$UNIT"
+# Ordering it after cloud-final.service (which comes after multi-user.target)
+# made a cycle that systemd broke by dropping this service at every later boot.
+check "not ordered after cloud-init, which would drop it at later boots" [ -z "$(grep '^After=.*cloud-final' "$UNIT")" ]
+check "without holding up the boot" grep -qx "Type=exec" "$UNIT"
 check "enables and starts it" [ "$(tr '\n' '|' < "$WORK/systemctl.calls")" = "daemon-reload|enable disney-parks-firstboot.service|start --no-block disney-parks-firstboot.service|" ]
 
 echo "Installing:"
 bash "$BOOT/disney-parks-firstboot.sh" install
+check "waits for Imager's own setup (cloud-init) to finish" grep -qx "status --wait" "$WORK/cloud-init.calls"
 check "clones the project into the user's home" [ -d "$APP/.git" ]
 check "switches to the newest release, not unreleased work" [ "$(git -C "$APP" rev-parse HEAD)" = "$(git -C "$WORK/dev" rev-parse 'v1.0.0^{commit}')" ]
 check "runs the installer from the project, for that user" grep -qx "installer ran for $USER in $APP with: " "$WORK/installer.calls"
@@ -94,6 +101,16 @@ check "logs the failure" logged "FAILED: install.sh"
 check "keeps the service, to try again at the next boot" [ -f "$UNIT" ]
 check "keeps its files" [ -f "$BOOT/disney-parks-firstboot.sh" ]
 check "doesn't restart" [ ! -e "$WORK/rebooted" ]
+
+echo "Trying again after a fixed release:"
+# shellcheck disable=SC2016 # expanded when the stand-in installer runs
+printf '#!/usr/bin/env bash\necho "installer ran for $SUDO_USER in $PWD with: $*" >> "%s/installer.calls"\n' "$WORK" > "$WORK/dev/install.sh"
+git -C "$WORK/dev" commit -qam "a fixed installer"
+git -C "$WORK/dev" tag v1.0.2
+git -C "$WORK/dev" push -q origin main v1.0.2
+bash "$BOOT/disney-parks-firstboot.sh" install
+check "installs the newer release" logged "installing v1.0.2 for $USER"
+check "and restarts" [ -e "$WORK/rebooted" ]
 
 echo "When the repository can't be reached:"
 make_boot "$WORK/nowhere.git"

@@ -18,9 +18,10 @@
 # Log: /var/log/disney-parks-firstboot.log
 #
 # For tests (tests/test_firstboot.sh): DPWT_FIRSTBOOT_LOG, DPWT_FIRSTBOOT_USER,
-# DPWT_FIRSTBOOT_HOME, DPWT_NETWORK_TRIES, DPWT_SYSTEMCTL, DPWT_UNIT_DIR, and
-# DPWT_REBOOT_CMD replace the log, the user, their home folder, how long to
-# wait for the network, systemctl, the systemd unit folder, and the reboot.
+# DPWT_FIRSTBOOT_HOME, DPWT_NETWORK_TRIES, DPWT_SYSTEMCTL, DPWT_UNIT_DIR,
+# DPWT_CLOUD_INIT, and DPWT_REBOOT_CMD replace the log, the user, their home
+# folder, how long to wait for the network, systemctl, the systemd unit
+# folder, cloud-init, and the reboot.
 
 set -uo pipefail
 
@@ -39,12 +40,15 @@ enable_service() {
 [Unit]
 Description=Disney Parks Wait Times: install on first boot
 Wants=network-online.target
-# After Raspberry Pi Imager's own first-boot setup (cloud-init), so the two
-# never use apt at the same time.
-After=network-online.target cloud-final.service
+After=network-online.target
+# Not After=cloud-final.service: cloud-init's last stage starts after
+# multi-user.target, which this service is part of, so systemd would find an
+# ordering cycle at every later boot and drop this service, and a failed
+# install would never be retried. The install waits for cloud-init itself.
+# And "exec", not "oneshot", so the boot doesn't wait for the install.
 
 [Service]
-Type=oneshot
+Type=exec
 ExecStart=/bin/bash $SELF install
 TimeoutStartSec=0
 
@@ -53,8 +57,8 @@ WantedBy=multi-user.target
 EOF
   "$SYSTEMCTL" daemon-reload
   "$SYSTEMCTL" enable "$SERVICE.service"
-  # Starts once cloud-init finishes; from firstrun.sh, which reboots before
-  # the network is up, it starts at the next boot instead.
+  # Starts now (and waits for cloud-init to finish); from firstrun.sh, which
+  # reboots before the network is up, it starts at the next boot instead.
   "$SYSTEMCTL" start --no-block "$SERVICE.service" || true
   log "install service set up"
 }
@@ -75,6 +79,13 @@ install_kiosk() {
     if [ "$(id -u)" -eq 0 ] && [ "$user" != "root" ]; then runuser -u "$user" -- "$@"; else "$@"; fi
   }
 
+  # Let Raspberry Pi Imager's own first-boot setup (cloud-init) finish first,
+  # so the two never use apt at the same time.
+  if command -v "${DPWT_CLOUD_INIT:-cloud-init}" > /dev/null; then
+    log "waiting for cloud-init to finish"
+    "${DPWT_CLOUD_INIT:-cloud-init}" status --wait > /dev/null 2>&1 || true
+  fi
+
   log "waiting to reach $repo"
   tries="${DPWT_NETWORK_TRIES:-90}" # 10 seconds apart: 15 minutes
   until as_user git ls-remote --quiet "$repo" HEAD > /dev/null 2>&1; do
@@ -89,6 +100,10 @@ install_kiosk() {
   if [ ! -d "$app/.git" ]; then
     as_user git clone --quiet "$repo" "$app" >> "$LOG_FILE" 2>&1 \
       || { log "FAILED: couldn't clone $repo"; return 1; }
+  else
+    # A retry: pick up any release made since the last try.
+    as_user git -C "$app" fetch --quiet --tags origin >> "$LOG_FILE" 2>&1 \
+      || { log "FAILED: couldn't update from $repo"; return 1; }
   fi
   # The newest release, as the weekly update would pick (kiosk/update.sh).
   release="$(as_user git -C "$app" tag --list 'v*' --sort=-version:refname \
