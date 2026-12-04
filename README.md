@@ -212,8 +212,10 @@ zone. The settings are saved in `~/.local/share/disney-parks-wait-times/settings
   touch-friendly date picker (no keyboard needed). Once you pick a date, the
   bottom bar counts down to it live: "Next Magical Day in X Days, Y Hours, Z
   Minutes, A Seconds", then "See ya real soon!" on the day itself. The date
-  is saved in the browser, so it's per device, and it clears itself once it
-  has passed.
+  is saved with the kiosk's settings (in `settings.json`), so it survives
+  restarts and updates, and it clears itself once it has passed. (Another
+  device viewing the kiosk keeps its own copy, since only the kiosk itself
+  can change its settings.)
 
 All times are shown in park time (US Eastern), in 12- or 24-hour format as
 chosen in the setup wizard.

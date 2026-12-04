@@ -12,7 +12,17 @@ kiosks installed whatever was on `main` each week.
 
 ## Unreleased
 
-No current unreleased changes.
+### Fixed
+- Setting up a kiosk on the newest Raspberry Pi OS (December 2026) stopped
+  partway, leaving a blank desktop instead of the wait times, because that
+  version no longer comes with the Chromium browser. The installer now
+  installs Chromium itself when it's missing.
+- The trip countdown was forgotten whenever the kiosk restarted, including
+  its weekly restart after Sunday's update, because the date was kept in
+  the browser, which the kiosk starts fresh at every boot. It's now saved
+  with the kiosk's settings. (A factory reset still erases it.)
+- The clock showed the hour with a leading zero ("08:39 AM"), unlike every
+  other time on screen. It now reads "8:39 AM" (24-hour stays "08:39").
 
 ## 2.1.1 - 2026-09-28
 

@@ -164,9 +164,19 @@ class ServerTest(unittest.TestCase):
         server = importlib.import_module("server")
         self.assertEqual(ids, list(server.SETTINGS_VALUES["resort"]))
 
+    def test_trip_date_is_saved_and_cleared(self):
+        self.assertEqual(self.request("PUT", "/api/settings", {"tripDate": "2026-12-25"}), (200, {"tripDate": "2026-12-25"}))
+        self.assertEqual(self.request("GET", "/api/settings")[1]["tripDate"], "2026-12-25")
+        self.assertEqual(self.request("PUT", "/api/settings", {"tripDate": None}), (200, {"tripDate": None}))
+        # A factory reset erases it with the other settings.
+        self.request("PUT", "/api/settings", {"tripDate": "2026-12-25"})
+        self.request("PUT", "/api/system/reset", {})
+        self.assertNotIn("tripDate", self.request("GET", "/api/settings")[1])
+
     def test_bad_settings_are_rejected(self):
         for body in [{"units": "K"}, {"clock": 24}, {"setupComplete": "yes"}, {"theme": "dark"}, ["units"],
-                     {"resort": "epcot"}]:
+                     {"resort": "epcot"}, {"tripDate": "2026-02-30"}, {"tripDate": "next week"},
+                     {"tripDate": "2026-1-5"}, {"tripDate": 20261225}]:
             with self.subTest(body=body):
                 self.assertEqual(self.request("PUT", "/api/settings", body)[0], 400)
         self.assertEqual(self.request("GET", "/api/settings"), (200, {}))
@@ -329,6 +339,7 @@ class RemoteClientTest(ServerTest):
 
     # The inherited tests that change the system don't apply from elsewhere.
     test_settings_start_empty_and_merge = None
+    test_trip_date_is_saved_and_cleared = None
     test_bad_settings_are_rejected = None
     test_status_and_networks = None
     test_countries_include_their_time_zones = None

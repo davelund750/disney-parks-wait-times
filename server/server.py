@@ -8,7 +8,8 @@ folder, so updating the app never overwrites them):
   GET/PUT /api/favorites   JSON list of favorited ride ids
   GET/PUT /api/ignored     JSON list of ride ids hidden from the dashboard
   GET/PUT /api/settings    JSON object: setupComplete, units ("F"/"C"),
-                           clock ("12"/"24"), resort ("wdw", "dlr", ...);
+                           clock ("12"/"24"), resort ("wdw", "dlr", ...),
+                           tripDate ("YYYY-MM-DD", or null when cleared);
                            PUT merges in the given keys
 
   GET /api/changelog       the installed version's CHANGELOG.md, as a list
@@ -36,6 +37,7 @@ Only the web/ folder is served; the rest of the project (scripts, tests,
 Usage: python3 server/server.py   (PORT and DPWT_DATA_DIR override defaults)
 """
 
+import datetime
 import json
 import os
 import re
@@ -56,13 +58,28 @@ LISTS = {
 }
 SETTINGS_FILE = "settings.json"
 SETTINGS_PATH = "/api/settings"
-# Allowed settings and their allowed values (None: any true/false).
-# (Resort ids are the ones in RESORTS in logic.js.)
+def is_trip_date(value):
+    """A calendar day as "YYYY-MM-DD", or None for no trip date."""
+    if value is None:
+        return True
+    if not isinstance(value, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+        return False
+    try:
+        datetime.date.fromisoformat(value)
+    except ValueError:
+        return False
+    return True
+
+
+# Allowed settings and their allowed values (None: any true/false; a function:
+# whatever it accepts). (Resort ids are the ones in RESORTS in logic.js.)
 SETTINGS_VALUES = {
     "setupComplete": None,
     "units": ("F", "C"),
     "clock": ("12", "24"),
     "resort": ("wdw", "dlr", "dlp", "tdr", "shdr"),
+    # Kept here rather than in the browser, which the kiosk wipes every boot.
+    "tripDate": is_trip_date,
 }
 SYSTEM_PREFIX = "/api/system/"
 LOCAL_ADDRESSES = ("127.0.0.1", "::1", "::ffff:127.0.0.1")
@@ -203,7 +220,11 @@ def valid_setting(key, value):
     if key not in SETTINGS_VALUES:
         return False
     allowed = SETTINGS_VALUES[key]
-    return isinstance(value, bool) if allowed is None else value in allowed
+    if allowed is None:
+        return isinstance(value, bool)
+    if callable(allowed):
+        return allowed(value)
+    return value in allowed
 
 
 class Handler(SimpleHTTPRequestHandler):

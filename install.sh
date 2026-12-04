@@ -72,9 +72,14 @@ echo
 echo "==> Installing kiosk autostart entry"
 CHROMIUM_BIN="$(command -v chromium-browser || command -v chromium || true)"
 if [ -z "$CHROMIUM_BIN" ]; then
-  echo "Couldn't find chromium-browser or chromium on PATH." >&2
-  echo "Install it first, e.g.: sudo apt install -y chromium-browser" >&2
-  echo "...then re-run this script." >&2
+  # Newer Raspberry Pi OS images (from December 2026) ship without a browser.
+  echo "    Chromium isn't installed; installing it (this can take a few minutes)"
+  sudo apt-get install -y chromium
+  CHROMIUM_BIN="$(command -v chromium-browser || command -v chromium || true)"
+fi
+if [ -z "$CHROMIUM_BIN" ]; then
+  echo "Couldn't install Chromium." >&2
+  echo "Install it by hand (sudo apt install -y chromium), then re-run this script." >&2
   exit 1
 fi
 

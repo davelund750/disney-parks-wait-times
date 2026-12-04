@@ -44,7 +44,7 @@ const state = {
   index: 0,
   playing: true,
   timer: null,
-  tripDate: localStorage.getItem("tripDate") || null, // "YYYY-MM-DD", local calendar day
+  tripDate: null, // "YYYY-MM-DD", local calendar day (set in init, from the saved settings)
   settings: {}, // from the setup wizard: units ("F"/"C"), clock ("12"/"24")
   fetchFailures: 0, // park data loads failed in a row
   listsLoaded: false, // favorites and ignored lists are in
@@ -796,25 +796,41 @@ function shiftCalendarMonth(delta) {
 }
 
 function selectTripDate(date) {
-  state.tripDate = dateKey(date);
-  localStorage.setItem("tripDate", state.tripDate);
+  saveTripDate(dateKey(date));
   closeDateModal();
   renderTripCountdown();
 }
 
 function clearTripDate() {
-  state.tripDate = null;
-  localStorage.removeItem("tripDate");
+  saveTripDate(null);
   closeDateModal();
   renderTripCountdown();
+}
+
+// The trip date is saved with the kiosk's settings: the kiosk's browser
+// starts fresh at every boot, so it would forget a date kept only there.
+// This browser keeps a copy too, for devices that can't change the kiosk's
+// settings (the server only takes changes from the kiosk itself).
+function saveTripDate(date) {
+  state.tripDate = date;
+  try {
+    if (date) localStorage.setItem("tripDate", date);
+    else localStorage.removeItem("tripDate");
+  } catch (err) {
+    // No browser storage; the saved setting is enough.
+  }
+  fetch("/api/settings", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ tripDate: date }),
+  }).catch(() => {});
 }
 
 function renderTripCountdown() {
   const text = state.tripDate ? countdownText(state.tripDate, new Date()) : null;
   // A trip date that has come and gone is cleared rather than left lingering.
   if (state.tripDate && text === null) {
-    state.tripDate = null;
-    localStorage.removeItem("tripDate");
+    saveTripDate(null);
   }
   els.tripCountdown.textContent = text || "";
   els.tripCountdown.hidden = !text;
@@ -823,13 +839,8 @@ function renderTripCountdown() {
 // ---- misc ----
 
 function tickClock() {
-  const time = new Date().toLocaleTimeString(DISPLAY_LOCALE, {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: displayPrefs.hour12,
-    timeZone: parkTimeZone(),
-  });
-  els.clock.textContent = `${time} ${current.resort.clockLabel}`;
+  // Formatted like every other time on screen: "8:39 AM", or "08:39" in 24-hour.
+  els.clock.textContent = `${formatTimeOfDay(new Date())} ${current.resort.clockLabel}`;
   // Today's date at the resort ("YYYY-MM-DD" -> day of the month).
   els.calIconDay.textContent = String(Number(parkDayKey(new Date()).slice(8)));
 }
@@ -884,6 +895,15 @@ async function init() {
     return;
   }
   state.settings = settings || {};
+  // The saved trip date (null once cleared); otherwise this browser's copy,
+  // which is saved for next time (e.g. one set before the date was saved
+  // with the settings).
+  if ("tripDate" in state.settings) {
+    state.tripDate = state.settings.tripDate;
+  } else {
+    state.tripDate = localStorage.getItem("tripDate") || null;
+    if (state.tripDate && settings) saveTripDate(state.tripDate);
+  }
   displayPrefs.hour12 = state.settings.clock !== "24";
   setResort(state.settings.resort || "wdw");
   els.wordmark.textContent = current.resort.name;
