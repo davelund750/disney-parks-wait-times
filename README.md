@@ -414,10 +414,15 @@ updates Raspberry Pi OS's own packages (security fixes, Chromium, and so on),
 and reboots. It reboots every week even when there's nothing new, which also
 clears Chromium's memory build-up on a small Pi.
 
-The package update installs whatever updates are available, plus anything
-new they need, such as a new kernel. It never removes a package and never
-asks a question; when an update changes a settings file, the Pi keeps its own
-copy. It first finishes any update a power cut interrupted. If a step fails,
+The package update installs every available update, plus anything new it
+needs, such as a new kernel (apt's `full-upgrade`, as Raspberry Pi
+recommends). Some updates replace an old version of a library with a new one
+(say `libcamera0.7` with `libcamera0.8`), which means removing the old one.
+Before installing, it checks what would be removed: if that's anything other
+than an old library being replaced, it installs only the updates that remove
+nothing that week, and logs what it would have removed. It never asks a
+question; when an update changes a settings file, the Pi keeps its own copy.
+It first finishes any update a power cut interrupted. If a step fails,
 or takes longer than 45 minutes, it's logged and skipped, and the Pi still
 reboots; next week tries again. On a Pi 3, a week with a Chromium update can
 take 10 to 20 minutes.

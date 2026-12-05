@@ -12,7 +12,13 @@ kiosks installed whatever was on `main` each week.
 
 ## Unreleased
 
-No current unreleased changes.
+### Fixed
+- The Sunday system update (new in 2.2.0) left some updates uninstalled
+  week after week: the ones that replace an old version of a library with a
+  new one, such as the camera and audio libraries in December 2026. It now
+  installs those too. If an update would remove anything other than an old
+  library it replaces, it still installs only the updates that remove
+  nothing, and logs what it skipped.
 
 ## 2.2.0 - 2026-12-04
 

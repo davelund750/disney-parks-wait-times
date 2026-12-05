@@ -16,12 +16,20 @@ trap 'rm -rf "$WORK"' EXIT
 
 export DPWT_UPDATE_LOG="$WORK/update.log"
 export DPWT_REBOOT_CMD=true
-# Stand-in apt-get and dpkg: they record how they were called, and fail when
-# told to (APT_FAIL=update or APT_FAIL=upgrade).
+# Stand-in apt-get and dpkg: they record how they were called. A dry run (-s)
+# prints the plan in $WORK/plan. They fail when told to: APT_FAIL=update,
+# full-upgrade, upgrade, or -s (the dry run).
 export DPWT_APT_GET="$WORK/apt-get" DPWT_DPKG="$WORK/dpkg" DPWT_APT_TIMEOUT=10
 cat > "$DPWT_APT_GET" <<STUB
 #!/usr/bin/env bash
 echo "apt-get \$* (DEBIAN_FRONTEND=\${DEBIAN_FRONTEND:-})" >> "$WORK/packages.calls"
+dry=no
+for arg in "\$@"; do [ "\$arg" = -s ] && dry=yes; done
+if [ "\$dry" = yes ]; then
+  [ "\${APT_FAIL:-}" = -s ] && { echo "stand-in dry run failing" >&2; exit 100; }
+  cat "$WORK/plan" 2>/dev/null
+  exit 0
+fi
 for arg in "\$@"; do [ "\$arg" = "\${APT_FAIL:-}" ] && { echo "stand-in apt-get failing"; exit 100; }; done
 exit 0
 STUB
@@ -74,6 +82,7 @@ release() { # dev folder, tag: tag main's tip as a release and push the tag
   git -C "$1" push -q origin "$2"
 }
 run_update() { : > "$DPWT_UPDATE_LOG"; : > "$WORK/packages.calls"; "$@"; }
+set_plan() { printf '%s\n' "$@" > "$WORK/plan"; } # lines of a dry run
 expect_call() { # description, pattern for a line in packages.calls
   if grep -q -- "$2" "$WORK/packages.calls"; then pass "$1"; else fail "$1 (calls: $(tr '\n' '|' < "$WORK/packages.calls"))"; fi
 }
@@ -114,11 +123,11 @@ expect_log "still reboots" "rebooting"
 echo "System packages, every week:"
 expect_call "first finishes any interrupted package update" "^dpkg --configure -a$"
 expect_call "downloads the package list" "^apt-get -q -o DPkg::Lock::Timeout=300 update "
-expect_call "installs updates without asking questions" "upgrade (DEBIAN_FRONTEND=noninteractive)"
+expect_call "checks the full update with a dry run first" " -s full-upgrade "
+expect_call "installs every update, without asking questions" " -y .* full-upgrade (DEBIAN_FRONTEND=noninteractive)"
 expect_call "keeps the Pi's own settings files" "force-confold"
-expect_call "installs what updates newly need" "with-new-pkgs"
-expect_no_call "never removes packages" "full-upgrade\\|dist-upgrade\\|autoremove"
-expect_log "logs it" "system packages updated"
+expect_no_call "never runs autoremove" "autoremove"
+expect_log "logs it" "system packages updated (full-upgrade)"
 if [ "$(grep -n "system packages updated" "$DPWT_UPDATE_LOG" | cut -d: -f1)" -lt "$(grep -n "rebooting" "$DPWT_UPDATE_LOG" | cut -d: -f1)" ]; then
   pass "before rebooting"
 else
@@ -131,8 +140,37 @@ expect_log "logs the failure" "downloading the package list FAILED"
 expect_no_call "skips installing updates" " upgrade "
 expect_log "still reboots" "rebooting"
 
+echo "When an update replaces a library with a newer version of it:"
+set_plan "Inst libcamera-ipa [0.7.2] (0.8.0 Raspberry Pi:stable [arm64])" \
+  "Inst libcamera0.8 (0.8.0 Raspberry Pi:stable [arm64])" \
+  "Remv libcamera0.7 [0.7.2]"
+run_update "$UPDATE"
+expect_call "installs the full update" " -y .* full-upgrade "
+expect_log "logs what it replaces" "replacing older versions: libcamera0.7"
+
+echo "When the full update would remove something else:"
+for removed in "Remv chromium:arm64 [156.0]" "Remv libgone1 [1.0]"; do
+  set_plan "Inst libcamera0.8 (0.8.0 Raspberry Pi:stable [arm64])" "Remv libcamera0.7 [0.7.2]" "$removed"
+  run_update "$UPDATE"
+  name="$(echo "$removed" | cut -d' ' -f2 | cut -d: -f1)"
+  expect_no_call "skips the full update ($name)" " -y .* full-upgrade "
+  expect_call "installs only updates that remove nothing ($name)" " -y --with-new-pkgs .* upgrade "
+  expect_log "logs what it would have removed ($name)" "would remove: $name"
+done
+expect_no_log "doesn't count the replaced library" "would remove: libcamera0.7"
+set_plan "Remv python3 [3.13]" "Inst python3.14 (3.14)"
+run_update "$UPDATE"
+expect_log "only libraries count as replaced by a newer version" "would remove: python3"
+rm -f "$WORK/plan"
+
+echo "When the dry run fails:"
+APT_FAIL=-s run_update "$UPDATE"
+expect_log "logs it" "checking the full update FAILED"
+expect_call "installs only updates that remove nothing" " -y --with-new-pkgs .* upgrade "
+expect_log "still reboots" "rebooting"
+
 echo "When installing package updates fails:"
-APT_FAIL=upgrade run_update "$UPDATE"
+APT_FAIL=full-upgrade run_update "$UPDATE"
 expect_log "logs the failure" "updating system packages FAILED"
 expect_log "still reboots" "rebooting"
 
