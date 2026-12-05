@@ -12,6 +12,10 @@ kiosks installed whatever was on `main` each week.
 
 ## Unreleased
 
+No current unreleased changes.
+
+## 2.2.0 - 2026-12-04
+
 ### Added
 - The Sunday update now also updates the Pi's own system software
   (Raspberry Pi OS security fixes, Chromium, and so on) before its weekly
