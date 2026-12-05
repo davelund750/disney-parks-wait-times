@@ -4,8 +4,9 @@
 # Builds a throwaway "GitHub" (a local bare repo) and a "Pi" clone of it, with
 # a stand-in installer, then runs the real kiosk/update.sh in several
 # situations: releases, unreleased work, pre-releases, a withdrawn release,
-# and failures.
-# The reboot is replaced with a no-op, so this is safe to run anywhere.
+# system package updates, and failures.
+# The reboot, apt-get and dpkg are replaced with stand-ins, so this is safe to
+# run anywhere.
 
 set -uo pipefail
 
@@ -15,6 +16,17 @@ trap 'rm -rf "$WORK"' EXIT
 
 export DPWT_UPDATE_LOG="$WORK/update.log"
 export DPWT_REBOOT_CMD=true
+# Stand-in apt-get and dpkg: they record how they were called, and fail when
+# told to (APT_FAIL=update or APT_FAIL=upgrade).
+export DPWT_APT_GET="$WORK/apt-get" DPWT_DPKG="$WORK/dpkg" DPWT_APT_TIMEOUT=10
+cat > "$DPWT_APT_GET" <<STUB
+#!/usr/bin/env bash
+echo "apt-get \$* (DEBIAN_FRONTEND=\${DEBIAN_FRONTEND:-})" >> "$WORK/packages.calls"
+for arg in "\$@"; do [ "\$arg" = "\${APT_FAIL:-}" ] && { echo "stand-in apt-get failing"; exit 100; }; done
+exit 0
+STUB
+printf '#!/usr/bin/env bash\necho "dpkg $*" >> "%s/packages.calls"\n' "$WORK" > "$DPWT_DPKG"
+chmod +x "$DPWT_APT_GET" "$DPWT_DPKG"
 export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.com
 export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.com
 
@@ -61,7 +73,13 @@ release() { # dev folder, tag: tag main's tip as a release and push the tag
   git -C "$1" tag "$2"
   git -C "$1" push -q origin "$2"
 }
-run_update() { : > "$DPWT_UPDATE_LOG"; "$@"; }
+run_update() { : > "$DPWT_UPDATE_LOG"; : > "$WORK/packages.calls"; "$@"; }
+expect_call() { # description, pattern for a line in packages.calls
+  if grep -q -- "$2" "$WORK/packages.calls"; then pass "$1"; else fail "$1 (calls: $(tr '\n' '|' < "$WORK/packages.calls"))"; fi
+}
+expect_no_call() {
+  if grep -q -- "$2" "$WORK/packages.calls"; then fail "$1"; else pass "$1"; fi
+}
 
 make_github hub "$PROJECT_DIR/kiosk/update.sh" kiosk/update.sh
 DEV="$WORK/hub-dev"
@@ -92,6 +110,50 @@ run_update "$UPDATE"
 expect_log "reports it's up to date" "already up to date (v1.0.0)"
 expect_no_log "doesn't run the installer" "re-running installer"
 expect_log "still reboots" "rebooting"
+
+echo "System packages, every week:"
+expect_call "first finishes any interrupted package update" "^dpkg --configure -a$"
+expect_call "downloads the package list" "^apt-get -q -o DPkg::Lock::Timeout=300 update "
+expect_call "installs updates without asking questions" "upgrade (DEBIAN_FRONTEND=noninteractive)"
+expect_call "keeps the Pi's own settings files" "force-confold"
+expect_call "installs what updates newly need" "with-new-pkgs"
+expect_no_call "never removes packages" "full-upgrade\\|dist-upgrade\\|autoremove"
+expect_log "logs it" "system packages updated"
+if [ "$(grep -n "system packages updated" "$DPWT_UPDATE_LOG" | cut -d: -f1)" -lt "$(grep -n "rebooting" "$DPWT_UPDATE_LOG" | cut -d: -f1)" ]; then
+  pass "before rebooting"
+else
+  fail "before rebooting"
+fi
+
+echo "When the package list can't be downloaded:"
+APT_FAIL=update run_update "$UPDATE"
+expect_log "logs the failure" "downloading the package list FAILED"
+expect_no_call "skips installing updates" " upgrade "
+expect_log "still reboots" "rebooting"
+
+echo "When installing package updates fails:"
+APT_FAIL=upgrade run_update "$UPDATE"
+expect_log "logs the failure" "updating system packages FAILED"
+expect_log "still reboots" "rebooting"
+
+echo "When package updates take too long:"
+printf '#!/usr/bin/env bash\nsleep 30\n' > "$WORK/slow-apt-get"
+chmod +x "$WORK/slow-apt-get"
+start=$SECONDS
+DPWT_APT_GET="$WORK/slow-apt-get" DPWT_APT_TIMEOUT=1 run_update "$UPDATE"
+if [ $((SECONDS - start)) -lt 15 ]; then pass "gives up on them"; else fail "gives up on them (took $((SECONDS - start))s)"; fi
+expect_log "and still reboots" "rebooting"
+
+echo "When the log has grown long:"
+seq 1 6000 > "$DPWT_UPDATE_LOG"
+: > "$WORK/packages.calls"
+"$UPDATE"
+if [ "$(wc -l < "$DPWT_UPDATE_LOG")" -le 5100 ] && ! grep -qx 1 "$DPWT_UPDATE_LOG"; then
+  pass "keeps only the latest lines"
+else
+  fail "keeps only the latest lines ($(wc -l < "$DPWT_UPDATE_LOG") lines)"
+fi
+expect_log "and still logs this week's update" "rebooting"
 
 echo "When there's unreleased work on main, and a pre-release:"
 publish "$DEV" "work in progress"

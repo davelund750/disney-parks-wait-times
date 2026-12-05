@@ -12,6 +12,12 @@ kiosks installed whatever was on `main` each week.
 
 ## Unreleased
 
+### Added
+- The Sunday update now also updates the Pi's own system software
+  (Raspberry Pi OS security fixes, Chromium, and so on) before its weekly
+  restart. If that fails or takes too long, the kiosk restarts anyway and
+  tries again the next week.
+
 ### Fixed
 - When setting up a kiosk from the SD card failed (for example with no
   internet), it was meant to try again at every restart, but on current
