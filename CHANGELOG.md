@@ -12,6 +12,10 @@ kiosks installed whatever was on `main` each week.
 
 ## Unreleased
 
+No current unreleased changes.
+
+## 2.2.1 - 2026-12-04
+
 ### Fixed
 - The Sunday system update (new in 2.2.0) left some updates uninstalled
   week after week: the ones that replace an old version of a library with a
