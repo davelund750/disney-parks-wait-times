@@ -382,6 +382,54 @@ function parseParkHours(data, now) {
   };
 }
 
+// ---- sleep mode ----
+
+// The screen sleeps this long after the last park closes, wakes this long
+// before the first one opens, and stays on this long after a touch.
+const SLEEP_MARGIN_MS = 10 * 60 * 1000;
+
+// A park's /schedule response -> the days it's open, earliest first, each
+// { date, open, close }. A ticketed evening event (a party) counts as open,
+// since its waits are on the display; Early Entry and other hotel-guest
+// hours don't.
+function parseOpenDays(data) {
+  const days = new Map();
+  for (const e of data.schedule || []) {
+    const isEvent = e.type === "TICKETED_EVENT" && e.description === "Special Ticketed Event";
+    if (e.type !== "OPERATING" && !isEvent) continue;
+    addOpenDay(days, { date: e.date, open: new Date(e.openingTime), close: new Date(e.closingTime) });
+  }
+  return [...days.values()].sort((a, b) => a.open - b.open);
+}
+
+// Stretches the date's entry in `days` (a Map) to cover this one too.
+function addOpenDay(days, { date, open, close }) {
+  const day = days.get(date);
+  days.set(date, {
+    date,
+    open: day && day.open < open ? day.open : open,
+    close: day && day.close > close ? day.close : close,
+  });
+}
+
+// Newly loaded open days, plus the last couple of earlier ones: the schedule
+// drops each day at midnight, but a park can close at midnight or later.
+function mergeOpenDays(previous, fresh) {
+  if (fresh.length === 0) return previous;
+  return [...previous.filter((day) => day.date < fresh[0].date).slice(-2), ...fresh];
+}
+
+// Whether every park is closed for the night: later than the margin after the
+// last one closes, and earlier than the margin before the first one opens.
+// `parks` is each park's open days. Without a known next opening it's false,
+// so the screen can't go off with nothing to turn it back on.
+function closedForNight(parks, now) {
+  const days = new Map();
+  for (const day of parks.flat()) addOpenDay(days, day);
+  const awake = [...days.values()].map((day) => ({ from: day.open - SLEEP_MARGIN_MS, to: +day.close + SLEEP_MARGIN_MS }));
+  return !awake.some(({ from, to }) => now >= from && now < to) && awake.some(({ from }) => from > now);
+}
+
 // ---- slides and grid ----
 // `data` below is the app's state (or a test's stand-in for it):
 //   { activeParkId, parkData: {parkId: {name, rides}},
@@ -575,6 +623,10 @@ if (typeof module !== "undefined") {
     formatHoursRange,
     formatNextOpen,
     parseParkHours,
+    SLEEP_MARGIN_MS,
+    parseOpenDays,
+    mergeOpenDays,
+    closedForNight,
     buildSlides,
     gridRides,
     gridSections,

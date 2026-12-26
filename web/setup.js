@@ -42,6 +42,7 @@ const wizard = {
   resortPicked: false, // chosen by tapping, rather than defaulted
   units: "F",
   clock: "12",
+  sleepMode: false,
   status: {}, // /api/system/status
   // The countries and system status load in the background (the status is
   // slow on a Pi 3), so the first screen can show right away.
@@ -349,12 +350,14 @@ const displayStep = {
     els.step.append(
       option("Temperature", [["F", "°F"], ["C", "°C"]], wizard.units, (v) => (wizard.units = v)),
       option("Clock", [["12", `12-hour (${time(true)})`], ["24", `24-hour (${time(false)})`]], wizard.clock, (v) => (wizard.clock = v)),
+      option("Sleep Mode", [[false, "Off"], [true, "On"]], wizard.sleepMode, (v) => (wizard.sleepMode = v)),
+      el("p", "setup-text dim", "Sleep Mode turns the screen off from 10 minutes after the last park closes until 10 minutes before the first one opens. Touch the screen to wake it."),
       el("p", "setup-text dim", "Park hours and show times are always shown in the resort's local time.")
     );
     setFooter();
   },
   async save() {
-    await api("/api/settings", "PUT", { units: wizard.units, clock: wizard.clock });
+    await api("/api/settings", "PUT", { units: wizard.units, clock: wizard.clock, sleepMode: wizard.sleepMode });
   },
 };
 
@@ -748,7 +751,7 @@ const resetTab = {
     els.step.appendChild(el("h1", "setup-title", "Erase everything?"));
     const list = el("ul", "setup-text reset-list");
     for (const item of [
-      "Your resort, temperature, and clock choices",
+      "Your resort, temperature, clock, and Sleep Mode choices",
       "All favorites and ignored items, at every resort",
       "The trip countdown date",
       "Saved Wi-Fi networks: the display goes offline until it's set up again",
@@ -877,6 +880,7 @@ async function loadSystemData(settings) {
   wizard.timezone = wizard.status.timezone || null;
   wizard.units = settings.units || (FAHRENHEIT.has(wizard.country) ? "F" : "C");
   wizard.clock = settings.clock || (TWELVE_HOUR.has(wizard.country) ? "12" : "24");
+  wizard.sleepMode = settings.sleepMode === true;
   if (settings.resort) {
     wizard.resort = settings.resort;
     wizard.resortPicked = true;

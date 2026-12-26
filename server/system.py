@@ -1,5 +1,5 @@
 """System settings the setup wizard changes: Wi-Fi, the Wi-Fi country, and
-the time zone.
+the time zone. Also turns the screen off and on, for Sleep Mode.
 
 RealSystem uses the Pi's own tools (nmcli, timedatectl, raspi-config).
 install.sh grants the kiosk's user permission for exactly these actions.
@@ -8,6 +8,7 @@ isn't a Pi; server.py picks it automatically when nmcli isn't installed, or
 when DPWT_FAKE_SYSTEM=1.
 """
 
+import glob
 import os
 import re
 import shutil
@@ -135,6 +136,27 @@ class RealSystem:
         rerun the installer if anything changed, and reboot. Returns right
         away; the reboot follows shortly."""
         return self._run("systemctl", "start", "--no-block", "disney-parks-update.service").returncode == 0
+
+    def set_screen(self, on):
+        """Turns the screen on or off with wlopm, as Raspberry Pi OS's own
+        screen blanking does. Returns whether it worked."""
+        # The server is a system service, outside the desktop session, so
+        # wlopm has to be told where the session's display socket is.
+        runtime_dir = f"/run/user/{os.getuid()}"
+        sockets = sorted(p for p in glob.glob(f"{runtime_dir}/wayland-*") if not p.endswith(".lock"))
+        if not sockets:
+            print("Screen: no desktop session found", file=sys.stderr, flush=True)
+            return False
+        try:
+            result = self._run("env", f"XDG_RUNTIME_DIR={runtime_dir}", f"WAYLAND_DISPLAY={os.path.basename(sockets[0])}",
+                               "wlopm", "--on" if on else "--off", "*", timeout=10)
+        except subprocess.TimeoutExpired:
+            print("Screen: wlopm didn't answer", file=sys.stderr, flush=True)
+            return False
+        if result.returncode != 0:
+            detail = (result.stderr or result.stdout).strip()
+            print(f"Screen: couldn't turn it {'on' if on else 'off'}: {detail}", file=sys.stderr, flush=True)
+        return result.returncode == 0
 
     def forget_wifi(self):
         """Deletes every saved Wi-Fi network (not wired ones), e.g. for a
@@ -273,6 +295,10 @@ class FakeSystem:
 
     def start_update(self):
         print("Pretend system: would check for updates and restart now", flush=True)
+        return True
+
+    def set_screen(self, on):
+        print(f"Pretend system: would turn the screen {'on' if on else 'off'} now", flush=True)
         return True
 
     def forget_wifi(self):

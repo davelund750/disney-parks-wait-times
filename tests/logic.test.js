@@ -525,3 +525,56 @@ test("trip countdown counts down to the day, then greets, then clears", () => {
   assert.equal(L.countdownText("2026-09-25", now), "See ya real soon!");
   assert.equal(L.countdownText("2026-09-24", now), null);
 });
+
+// ---- sleep mode ----
+
+const openDay = (date, open, close, type = "OPERATING", description) => ({
+  date, type, description, openingTime: `${open}-04:00`, closingTime: `${close}-04:00`,
+});
+
+test("sleep: from 10 minutes after the last park closes to 10 minutes before the first opens", () => {
+  const early = L.parseOpenDays({ schedule: [
+    openDay("2026-09-15", "2026-09-15T08:00:00", "2026-09-15T18:00:00"),
+    openDay("2026-09-16", "2026-09-16T08:00:00", "2026-09-16T18:00:00"),
+  ] });
+  const late = L.parseOpenDays({ schedule: [
+    openDay("2026-09-15", "2026-09-15T09:00:00", "2026-09-15T21:00:00"),
+    openDay("2026-09-16", "2026-09-16T09:00:00", "2026-09-16T21:00:00"),
+  ] });
+  const asleep = (time) => L.closedForNight([early, late], eastern(time));
+  assert.equal(asleep("2026-09-15T18:30:00"), false); // only one park has closed
+  assert.equal(asleep("2026-09-15T21:09:59"), false);
+  assert.equal(asleep("2026-09-15T21:10:00"), true);
+  assert.equal(asleep("2026-09-16T07:49:59"), true);
+  assert.equal(asleep("2026-09-16T07:50:00"), false);
+  // Nothing scheduled after this, so nothing would wake it: stay on.
+  assert.equal(asleep("2026-09-16T23:00:00"), false);
+  assert.equal(L.closedForNight([[], []], eastern("2026-09-15T23:00:00")), false);
+});
+
+test("sleep: a party keeps the screen on, Early Entry doesn't wake it", () => {
+  const days = L.parseOpenDays({ schedule: [
+    openDay("2026-09-15", "2026-09-15T08:30:00", "2026-09-15T09:00:00", "TICKETED_EVENT", "Early Entry"),
+    openDay("2026-09-15", "2026-09-15T09:00:00", "2026-09-15T18:00:00"),
+    openDay("2026-09-15", "2026-09-15T19:00:00", "2026-09-16T00:00:00", "TICKETED_EVENT", "Special Ticketed Event"),
+    openDay("2026-09-16", "2026-09-16T09:00:00", "2026-09-16T18:00:00"),
+  ] });
+  const asleep = (time) => L.closedForNight([days], eastern(time));
+  assert.equal(asleep("2026-09-15T08:35:00"), true);
+  assert.equal(asleep("2026-09-15T18:30:00"), false); // between closing and the party
+  assert.equal(asleep("2026-09-16T00:05:00"), false);
+  assert.equal(asleep("2026-09-16T00:10:00"), true);
+});
+
+test("sleep: yesterday's hours are kept once the schedule drops them at midnight", () => {
+  const day = (date, open, close) => L.parseOpenDays({ schedule: [openDay(date, open, close)] });
+  const yesterday = day("2026-09-15", "2026-09-15T09:00:00", "2026-09-16T01:00:00");
+  const today = day("2026-09-16", "2026-09-16T09:00:00", "2026-09-16T21:00:00");
+  const merged = L.mergeOpenDays(yesterday, today);
+  assert.deepEqual(merged, [...yesterday, ...today]);
+  assert.equal(L.closedForNight([merged], eastern("2026-09-16T00:30:00")), false);
+  // Changed hours for today replace the old ones; an empty response changes nothing.
+  const changed = day("2026-09-16", "2026-09-16T10:00:00", "2026-09-16T21:00:00");
+  assert.deepEqual(L.mergeOpenDays(merged, changed), [...yesterday, ...changed]);
+  assert.deepEqual(L.mergeOpenDays(merged, []), merged);
+});

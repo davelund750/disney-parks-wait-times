@@ -40,6 +40,7 @@ const state = {
   activeParkId: ALL_PARKS.id,
   parkData: {}, // parkId -> { name, rides: [{name,status,waitTime}] }
   parkHours: {}, // parkId -> parseParkHours() result for today
+  openDays: {}, // parkId -> parseOpenDays() result, for Sleep Mode
   sequence: [], // flattened [{parkId, parkShort, parkName, accent, name, status, waitTime}]
   index: 0,
   playing: true,
@@ -99,6 +100,7 @@ const els = {
   detailsFav: document.getElementById("rideDetailsFav"),
   detailsWait: document.getElementById("rideDetailsWait"),
   detailsIgnore: document.getElementById("rideDetailsIgnore"),
+  sleepOverlay: document.getElementById("sleepOverlay"),
 };
 
 function parkById(parkId) {
@@ -139,14 +141,17 @@ async function fetchPark(park) {
 async function fetchParkHours(park) {
   const res = await fetch(`${API_BASE}/entity/${park.id}/schedule`);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return parseParkHours(await res.json(), new Date());
+  const data = await res.json();
+  return { hours: parseParkHours(data, new Date()), openDays: parseOpenDays(data) };
 }
 
 async function fetchAllParkHours() {
   const results = await Promise.allSettled(PARKS.map((park) => fetchParkHours(park)));
   results.forEach((result, i) => {
     if (result.status === "fulfilled") {
-      state.parkHours[PARKS[i].id] = result.value;
+      const { id } = PARKS[i];
+      state.parkHours[id] = result.value.hours;
+      state.openDays[id] = mergeOpenDays(state.openDays[id] || [], result.value.openDays);
     }
   });
   buildSequence();
@@ -202,11 +207,13 @@ async function handleFetchFailure() {
       fetchAllParks();
     }, RETRY_MS);
   }
-  if (state.fetchFailures < FAILURES_BEFORE_WIFI_CHECK) return;
+  // (Not while asleep: the Wi-Fi step would be left on a dark screen. The
+  // retries go on, so it opens after waking if it's still needed.)
+  if (state.fetchFailures < FAILURES_BEFORE_WIFI_CHECK || sleep.asleep) return;
   try {
     const res = await fetch("/api/system/status", { cache: "no-store" });
     // Only the kiosk itself may ask; anywhere else, this just stays put.
-    if (res.ok && !(await res.json()).online) location.replace(setupUrl("wifi"));
+    if (res.ok && !(await res.json()).online && !sleep.asleep) location.replace(setupUrl("wifi"));
   } catch (err) {
     // Can't tell; keep retrying.
   }
@@ -528,7 +535,7 @@ function stopTimer() {
 
 function startTimer() {
   stopTimer();
-  if (!state.playing || state.view !== "carousel" || state.sequence.length <= 1) return;
+  if (sleep.asleep || !state.playing || state.view !== "carousel" || state.sequence.length <= 1) return;
   state.timer = setTimeout(() => goTo(state.index + 1), SLIDE_MS);
 }
 
@@ -836,6 +843,89 @@ function renderTripCountdown() {
   els.tripCountdown.hidden = !text;
 }
 
+// ---- sleep mode ----
+
+// With Sleep Mode on (Settings > Display), the kiosk's screen goes off while
+// every park is closed for the night (closedForNight in logic.js). A touch
+// wakes it until it's been left alone for SLEEP_MARGIN_MS. Loading the page
+// counts as a touch, so coming back from Settings doesn't go dark at once.
+//
+// The page goes black, and the server turns the screen itself off; if it
+// can't, the black page still does most of the job.
+const SLEEP_CHECK_MS = 15 * 1000;
+// How long the (now see-through) overlay still blocks touches after waking,
+// so the touch that wakes the screen doesn't also press what's under it.
+const WAKE_GUARD_MS = 1000;
+
+const sleep = {
+  asleep: false,
+  lastTouch: Date.now(),
+  guardTimer: null,
+  screenOn: null, // what the server last did; null: not known yet
+  sending: false,
+};
+
+function checkSleep() {
+  const known = PARKS.every((park) => state.openDays[park.id]);
+  const now = Date.now();
+  setAsleep(
+    known && closedForNight(PARKS.map((park) => state.openDays[park.id]), now) && now - sleep.lastTouch >= SLEEP_MARGIN_MS
+  );
+  syncScreen(); // tries again if the last try failed
+}
+
+function setAsleep(asleep) {
+  if (asleep === sleep.asleep) return;
+  sleep.asleep = asleep;
+  clearTimeout(sleep.guardTimer);
+  els.sleepOverlay.classList.toggle("waking", !asleep);
+  if (asleep) {
+    els.sleepOverlay.hidden = false;
+    stopTimer();
+  } else {
+    sleep.guardTimer = setTimeout(() => (els.sleepOverlay.hidden = true), WAKE_GUARD_MS);
+    startTimer();
+  }
+  syncScreen();
+}
+
+// Has the server turn the screen on or off to match. One request at a time,
+// so an "off" can't arrive after the "on" that followed it.
+async function syncScreen() {
+  if (sleep.sending) return;
+  sleep.sending = true;
+  try {
+    while (sleep.screenOn !== !sleep.asleep) {
+      const on = !sleep.asleep;
+      const res = await fetch("/api/system/screen", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ on }),
+      });
+      if (!res.ok || !(await res.json()).ok) break;
+      sleep.screenOn = on;
+    }
+  } catch (err) {
+    // The next check tries again.
+  } finally {
+    sleep.sending = false;
+  }
+}
+
+// Only on the kiosk: a phone or computer showing the dashboard is left alone.
+function initSleepMode() {
+  if (!kiosk || !state.settings.sleepMode) return;
+  const touched = () => {
+    sleep.lastTouch = Date.now();
+    setAsleep(false);
+  };
+  // "Capture" sees every touch before anything on the page handles it.
+  document.addEventListener("pointerdown", touched, true);
+  document.addEventListener("keydown", touched, true);
+  checkSleep(); // also turns the screen on, if it was off when the page reloaded
+  setInterval(checkSleep, SLEEP_CHECK_MS);
+}
+
 // ---- misc ----
 
 function tickClock() {
@@ -908,6 +998,7 @@ async function init() {
   setResort(state.settings.resort || "wdw");
   els.wordmark.textContent = current.resort.name;
   initSettingsButton();
+  initSleepMode();
 
   renderTabs();
   const park = parkById(state.activeParkId);

@@ -6,6 +6,7 @@ import subprocess
 import sys
 import time
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "server"))
 import system  # noqa: E402
@@ -56,6 +57,33 @@ class RealSystemTest(unittest.TestCase):
             {"ssid": "Home:WiFi", "signal": 100, "secure": True, "saved": False},
             {"ssid": "Cafe", "signal": 40, "secure": False, "saved": False},
         ])  # the nameless (hidden) network is left out
+
+    def test_screen_is_switched_in_the_desktop_session(self):
+        run_dir = f"/run/user/{os.getuid()}"
+        commands = FakeCommands({})
+        with mock.patch("glob.glob", return_value=[f"{run_dir}/wayland-0.lock", f"{run_dir}/wayland-0"]):
+            self.assertTrue(commands.set_screen(False))
+            self.assertTrue(commands.set_screen(True))
+        session = ("env", f"XDG_RUNTIME_DIR={run_dir}", "WAYLAND_DISPLAY=wayland-0", "wlopm")
+        self.assertEqual(commands.calls, [(*session, "--off", "*"), (*session, "--on", "*")])
+
+    def test_screen_without_a_desktop_session(self):
+        commands = FakeCommands({})
+        with mock.patch("glob.glob", return_value=[]), mock.patch("sys.stderr"):
+            self.assertFalse(commands.set_screen(False))
+        self.assertEqual(commands.calls, [])
+
+    def test_screen_failures_are_reported(self):
+        class Failing(FakeCommands):
+            def _run(self, *args, timeout=30):
+                if self.outputs == "hang":
+                    raise subprocess.TimeoutExpired(args, timeout)
+                return subprocess.CompletedProcess(args, 127, stdout="", stderr="env: 'wlopm': No such file")
+
+        for failure in ("missing", "hang"):
+            with self.subTest(failure), mock.patch("glob.glob", return_value=["/run/user/1/wayland-0"]), \
+                    mock.patch("sys.stderr"):
+                self.assertFalse(Failing(failure).set_screen(True))
 
     def test_connect_errors_only_blame_the_password_when_it_is_the_password(self):
         cases = {

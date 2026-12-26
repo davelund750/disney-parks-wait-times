@@ -213,6 +213,17 @@ class ServerTest(unittest.TestCase):
     def test_checking_for_updates(self):
         self.assertEqual(self.request("PUT", "/api/system/update", {}), (200, {"ok": True}))
 
+    def test_sleep_mode_setting_is_on_or_off(self):
+        self.assertEqual(self.request("PUT", "/api/settings", {"sleepMode": True})[0], 200)
+        self.assertEqual(self.request("GET", "/api/settings")[1], {"sleepMode": True})
+        self.assertEqual(self.request("PUT", "/api/settings", {"sleepMode": "on"})[0], 400)
+
+    def test_turning_the_screen_off_and_on(self):
+        for on in (False, True):
+            self.assertEqual(self.request("PUT", "/api/system/screen", {"on": on}), (200, {"ok": True}))
+        for body in ({}, {"on": "off"}, {"on": 1}):
+            self.assertEqual(self.request("PUT", "/api/system/screen", body)[0], 400)
+
     def test_factory_reset_erases_settings_and_lists(self):
         self.request("PUT", "/api/settings", {"setupComplete": True, "resort": "tdr"})
         self.request("PUT", "/api/favorites", ["a", "b"])
@@ -329,6 +340,7 @@ class RemoteClientTest(ServerTest):
             ("PUT", "/api/settings", {"units": "C"}),
             ("PUT", "/api/system/reset", {}),
             ("PUT", "/api/system/update", {}),
+            ("PUT", "/api/system/screen", {"on": False}),
         ]:
             with self.subTest(path=path):
                 self.assertEqual(self.request(method, path, body)[0], 403)
@@ -347,6 +359,8 @@ class RemoteClientTest(ServerTest):
     test_country_and_time_zone = None
     test_factory_reset_erases_settings_and_lists = None
     test_checking_for_updates = None
+    test_sleep_mode_setting_is_on_or_off = None
+    test_turning_the_screen_off_and_on = None
 
 
 if __name__ == "__main__":

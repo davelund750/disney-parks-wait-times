@@ -9,6 +9,7 @@ folder, so updating the app never overwrites them):
   GET/PUT /api/ignored     JSON list of ride ids hidden from the dashboard
   GET/PUT /api/settings    JSON object: setupComplete, units ("F"/"C"),
                            clock ("12"/"24"), resort ("wdw", "dlr", ...),
+                           sleepMode (true/false),
                            tripDate ("YYYY-MM-DD", or null when cleared);
                            PUT merges in the given keys
 
@@ -25,6 +26,8 @@ only answer requests from the Pi, never from elsewhere on the network:
   PUT /api/system/wifi        {ssid, password, hidden} -> {ok, message}
   PUT /api/system/country     {code}       e.g. "JP"; sets the Wi-Fi region
   PUT /api/system/timezone    {timezone}   e.g. "Asia/Tokyo"
+  PUT /api/system/screen      {on: true/false}; turns the screen on or off, for
+                              Sleep Mode
   PUT /api/system/update      check for updates now (the weekly update's
                               update.sh), then reboot
   PUT /api/system/reset       factory reset: erases settings, favorites,
@@ -77,6 +80,7 @@ SETTINGS_VALUES = {
     "setupComplete": None,
     "units": ("F", "C"),
     "clock": ("12", "24"),
+    "sleepMode": None,
     "resort": ("wdw", "dlr", "dlp", "tdr", "shdr"),
     # Kept here rather than in the browser, which the kiosk wipes every boot.
     "tripDate": is_trip_date,
@@ -333,6 +337,11 @@ class Handler(SimpleHTTPRequestHandler):
                 self.send_error(400, "code must be a two-letter country code, e.g. JP")
                 return
             self.send_json(200, {"ok": SYSTEM.set_country(code)})
+        elif action == "screen":
+            if not isinstance(body.get("on"), bool):
+                self.send_error(400, "on must be true or false")
+                return
+            self.send_json(200, {"ok": SYSTEM.set_screen(body["on"])})
         elif action == "update":
             self.send_json(200, {"ok": SYSTEM.start_update()})
         elif action == "reset":

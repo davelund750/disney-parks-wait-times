@@ -171,7 +171,8 @@ with no keyboard, phone, or computer needed:
    Japan, France, or China, Disneyland on the US West Coast, and otherwise
    Walt Disney World.
 4. **Display:** °F or °C, and a 12- or 24-hour clock. Both default to what's
-   usual in the chosen country, e.g. °C and 24-hour for Japan.
+   usual in the chosen country, e.g. °C and 24-hour for Japan. Also
+   [Sleep Mode](#sleep-mode), off by default.
 5. **Wi-Fi:** pick a network and type its password on the built-in keyboard.
    Networks it already knows are marked "Saved" and connect with one tap.
 6. **Check for updates:** once it's online, it offers to get the latest
@@ -197,6 +198,21 @@ again, so do it on the kiosk itself rather than over a remote connection.
 The wizard only works on the kiosk itself: other devices on the network can
 view the dashboard, but can't change the kiosk's Wi-Fi, country, or time
 zone. The settings are saved in `~/.local/share/disney-parks-wait-times/settings.json`.
+
+### Sleep Mode
+
+With Sleep Mode on (Settings → Display), the kiosk's screen turns off 10
+minutes after the last park closes and back on 10 minutes before the first
+one opens. A ticketed evening event, like a Halloween party, counts as open;
+Early Entry doesn't. Touching the screen wakes it (that touch does nothing
+else), and if the parks are still closed it turns off again after 10 minutes
+without a touch. If the park hours can't be loaded, the screen stays on.
+
+The dashboard decides when to sleep, and `server.py` switches the screen with
+`wlopm`, the tool Raspberry Pi OS's own screen blanking uses. If that fails,
+the page still goes black. Other devices viewing the dashboard never sleep.
+The hours are the resort's, so for a resort in another time zone the screen may
+be dark during your day.
 
 ### Weather, park hours, and trip countdown
 
@@ -398,6 +414,8 @@ Raspberry Pi Imager sets that up, and after that the kiosk's
   else is granted.
 - **Installs the weekly update timer** (see [Updates](#updates)), if the
   project folder is a git clone.
+- **Installs `wlopm`**, which [Sleep Mode](#sleep-mode) turns the screen off
+  and on with.
 - **Turns off screen blanking and turns on desktop auto-login**, so the kiosk
   comes up hands-free after a reboot.
 
@@ -463,7 +481,7 @@ version, and it still reboots.
 ## Tests
 
 The tests cover the app's decision logic (which slides and rides to show,
-closed parks, favorites, time formatting), the server (saved lists,
+closed parks, favorites, time formatting, when Sleep Mode sleeps), the server (saved lists,
 settings, and the setup wizard's endpoints, including that other devices
 can't use them), the weekly update script, the release script, the SD card setup and
 first-boot install, and that the

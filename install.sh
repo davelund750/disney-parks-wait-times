@@ -45,6 +45,14 @@ echo "==> Installing emoji font (fonts-noto-color-emoji)"
 sudo apt-get install -y fonts-noto-color-emoji
 echo
 
+# ---- screen power tool ----
+# Sleep Mode turns the screen off and on with wlopm. Without it, Sleep Mode
+# can only make the page black, so failing to install it isn't fatal.
+echo "==> Installing screen power tool (wlopm)"
+sudo apt-get install -y wlopm \
+  || echo "    Couldn't install wlopm; Sleep Mode will show a black page instead of turning the screen off." >&2
+echo
+
 # ---- static file server (systemd) ----
 echo "==> Installing systemd service (disney-parks-wait-times.service)"
 sudo tee /etc/systemd/system/disney-parks-wait-times.service >/dev/null <<EOF

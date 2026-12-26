@@ -137,6 +137,17 @@ body {
   font-size: clamp(12px, 3vw, 16px);
 }
 
+/* ---- sleep mode ---- */
+.sleep-overlay {
+  position: fixed;
+  inset: 0;
+  background: #000;
+  z-index: 2000; /* over everything, open dialogs included */
+}
+
+/* Just woken: see-through, but still catching the touch that woke it. */
+.sleep-overlay.waking { background: transparent; }
+
 /* ---- trip date modal ---- */
 .modal-overlay {
   position: fixed;
