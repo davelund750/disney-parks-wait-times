@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Disney Parks Wait Times – User Manual</title>
+<!-- The source of the user manual. tools/build_manual.py prints it to
+     Disney-Parks-Wait-Times-Manual.pdf; the screenshots in images/ are the
+     kiosk's own screen at 800x480. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Grand+Hotel&display=swap">
+<style>
+  @page {
+    size: letter;
+    margin: 0.65in 0.75in 0.75in;
+    @bottom-left { content: "Disney Parks Wait Times · User Manual"; font: 8pt -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; color: #8b93a1; }
+    @bottom-right { content: counter(page) " of " counter(pages); font: 8pt -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; color: #8b93a1; }
+  }
+  @page :first {
+    @bottom-left { content: none; }
+    @bottom-right { content: none; }
+  }
+  :root {
+    --gold: #f4c542;
+    --ink: #1b1f27;
+    --dim: #5b6372;
+    --line: #dfe3ea;
+    --panel: #f5f6f8;
+    --green: #2ea043;
+    --yellow: #d29922;
+    --red: #e5534b;
+    --gray: #8b949e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    font: 11pt/1.5 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  }
+  h1, h2, h3 { font-family: "Baloo 2", sans-serif; line-height: 1.15; }
+  h1 { font-size: 24pt; margin: 0 0 0.15in; }
+  h2 { font-size: 15pt; margin: 0.3in 0 0.08in; padding-bottom: 3pt; border-bottom: 2px solid var(--gold); }
+  h3 { font-size: 12pt; margin: 0.2in 0 0.05in; }
+  h2, h3 { break-after: avoid; }
+  p { margin: 0 0 8pt; }
+  ul, ol { margin: 0 0 8pt; padding-left: 18pt; }
+  li { margin-bottom: 3pt; }
+  .chapter { break-before: page; }
+  .lead { font-size: 11.5pt; color: var(--dim); }
+  .note {
+    background: var(--panel);
+    border-left: 4px solid var(--gold);
+    padding: 7pt 10pt;
+    margin: 8pt 0;
+    break-inside: avoid;
+  }
+  .note strong:first-child { display: block; }
+  kbd {
+    font: 600 9pt/1 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+    border: 1px solid #c9ced8;
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    padding: 1pt 5pt;
+    background: #fff;
+    white-space: nowrap;
+  }
+
+  /* Screenshots: the kiosk's screen, framed. */
+  figure { margin: 8pt 0 12pt; break-inside: avoid; }
+  figure img {
+    display: block;
+    width: 100%;
+    border-radius: 6pt;
+    border: 1px solid #0d1117;
+  }
+  figcaption { font-size: 9pt; color: var(--dim); margin-top: 4pt; text-align: center; }
+  .shot-m { width: 72%; margin-left: auto; margin-right: auto; }
+  .shot-l { width: 86%; margin-left: auto; margin-right: auto; }
+  .shot-s { width: 58%; margin-left: auto; margin-right: auto; }
+  .shot-xs { width: 48%; margin-left: auto; margin-right: auto; }
+  .pair.narrow { width: 88%; margin-left: auto; margin-right: auto; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12pt; break-inside: avoid; }
+  .pair figure { margin: 6pt 0; }
+
+  /* Steps: a screenshot beside its instructions. */
+  .step { display: grid; grid-template-columns: 3.45in 1fr; gap: 14pt; align-items: start; margin: 8pt 0 10pt; break-inside: avoid; }
+  .step figure { margin: 0; }
+  .step h3 { margin-top: 0; }
+  .num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 17pt; height: 17pt; border-radius: 50%;
+    background: var(--gold); color: #000;
+    font: 800 9pt/1 "Baloo 2", sans-serif;
+    margin-right: 4pt; vertical-align: 1pt;
+  }
+
+  /* Numbered markers placed over the dashboard screenshot. */
+  .callouts { position: relative; }
+  .marker {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    width: 17pt; height: 17pt; border-radius: 50%;
+    background: var(--gold); color: #000;
+    border: 1.5pt solid #000;
+    font: 800 9pt/14pt "Baloo 2", sans-serif;
+    text-align: center;
+  }
+  .legend { columns: 2; column-gap: 18pt; padding-left: 0; list-style: none; }
+  .legend li { break-inside: avoid; margin-bottom: 3pt; }
+  #glance h3 { margin: 8pt 0 2pt; }
+
+  table { width: 100%; border-collapse: collapse; margin: 6pt 0 10pt; break-inside: avoid; }
+  th, td { text-align: left; vertical-align: top; padding: 3pt 7pt; border-bottom: 1px solid var(--line); }
+  th { font-size: 9pt; text-transform: uppercase; letter-spacing: 0.04em; color: var(--dim); }
+  .chip {
+    display: inline-block; min-width: 0.8in; padding: 2pt 7pt; border-radius: 4pt;
+    background: #0d1117; font: 800 10.5pt/1.3 "Baloo 2", sans-serif; white-space: nowrap;
+  }
+  .c-green { color: var(--green); }
+  .c-yellow { color: var(--yellow); }
+  .c-red { color: var(--red); }
+  .c-gray { color: var(--gray); }
+  .c-dim { color: #9aa4b2; }
+
+  /* Cover */
+  .cover { height: 9.4in; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+  .cover img { width: 1.6in; height: 1.6in; margin-bottom: 0.3in; }
+  .cover .script { font: 400 26pt/1 "Grand Hotel", cursive; color: #c99a06; margin-bottom: 4pt; }
+  .cover h1 { font-size: 34pt; margin: 0; }
+  .cover .sub { font-size: 14pt; color: var(--dim); margin-top: 6pt; }
+  .cover .meta { margin-top: 0.6in; font-size: 10pt; color: var(--dim); }
+  .toc { columns: 2; column-gap: 24pt; list-style: none; padding: 0; margin: 0; }
+  .toc li { margin: 0 0 4pt; }
+  .toc a { color: var(--ink); text-decoration: none; }
+  .small { font-size: 9pt; color: var(--dim); }
+  a { color: #8a6500; text-decoration: underline; text-decoration-color: rgba(201, 154, 6, 0.5); }
+  .toc a { font-weight: 600; }
+  /* Every chapter: a way back to the contents. */
+  .back { float: right; font: 600 9pt/2.6 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; text-decoration: none; }
+</style>
+</head>
+<body>
+
+<!-- ============================== Cover ============================== -->
+<section class="cover">
+  <img src="../../web/favicon.svg" alt="">
+  <div class="script">Your next magical day, at a glance</div>
+  <h1>Disney Parks Wait Times</h1>
+  <div class="sub">User Manual</div>
+  <div class="meta">For version 2.3 · December 2026<br>To see which version you have: hold the ⚙ button, then tap About.</div>
+</section>
+
+<!-- ============================== Contents ============================== -->
+<section class="chapter">
+  <h1>Welcome</h1>
+  <p class="lead">This display shows live wait times, show times, park hours, and weather for a Disney resort, so you can see how the parks are doing from across the room.</p>
+  <p>It covers one resort at a time, which you choose when you set it up:</p>
+  <ul>
+    <li><strong>Walt Disney World:</strong> Magic Kingdom, EPCOT, Hollywood Studios, Animal Kingdom</li>
+    <li><strong>Disneyland Resort:</strong> Disneyland Park, California Adventure</li>
+    <li><strong>Disneyland Paris:</strong> Disneyland Park, Disney Adventure World</li>
+    <li><strong>Tokyo Disney Resort:</strong> Tokyo Disneyland, Tokyo DisneySea</li>
+    <li><strong>Shanghai Disney Resort:</strong> Shanghai Disneyland</li>
+  </ul>
+  <p>Everything is done by touching the screen, just like a tablet: there's no keyboard or mouse to plug in. The display keeps itself up to date, refreshing wait times every 5 minutes and installing new versions of itself once a week.</p>
+  <div class="note"><strong>You can't break it by tapping</strong>Everything you change can be changed back, except a factory reset (<a href="#reset">chapter 12</a>), which always asks first.</div>
+
+  <h2 id="contents">Contents</h2>
+  <ol class="toc">
+    <li><a href="#setup">1. Setting it up</a></li>
+    <li><a href="#glance">2. The display at a glance</a></li>
+    <li><a href="#reading">3. Reading wait times and statuses</a></li>
+    <li><a href="#carousel">4. The carousel</a></li>
+    <li><a href="#grid">5. The grid</a></li>
+    <li><a href="#parks">6. Picking a park</a></li>
+    <li><a href="#favorites">7. Favorites</a></li>
+    <li><a href="#ignoring">8. Ignoring rides you don't care about</a></li>
+    <li><a href="#trip">9. Counting down to your trip</a></li>
+    <li><a href="#settings">10. Settings</a></li>
+    <li><a href="#updates">11. Updates</a></li>
+    <li><a href="#reset">12. Factory reset</a></li>
+    <li><a href="#help">13. Tips and troubleshooting</a></li>
+    <li><a href="#appendix">Appendix: setting up a new display</a></li>
+  </ol>
+
+</section>
+
+<!-- ============================== Setup ============================== -->
+<section class="chapter" id="setup">
+  <a class="back" href="#contents">↑ Contents</a><h1>1. Setting it up</h1>
+  <p class="lead">The first time it starts (and after a factory reset), the display walks you through a few quick questions. It takes about a minute. Tap <strong>Next</strong> to go on, or <strong>Back</strong> to change an earlier answer; the dots at the top right show how far along you are.</p>
+  <h2>Before you start</h2>
+  <ul>
+    <li>The display and its power supply.</li>
+    <li>A Wi-Fi network and its password. The display needs the internet for wait times and weather.</li>
+  </ul>
+  <p>Plug in the power supply. The display starts by itself: you'll see a "Magic Starting…" screen, and about a minute and a half later (a little faster on newer models), the wait times or the setup screens.</p>
+  <div class="note"><strong>Turning it off</strong>There's no power button: unplug it to turn it off, and plug it back in to turn it on. It's made to run all the time, so there's no need to turn it off at night. The screen can't be dimmed or switched off on its own; if you'd like it dark at night, unplug it. After a power cut, it starts up again by itself when the power comes back.</div>
+
+  <div class="step">
+    <figure><img src="images/setup-1-welcome.png" alt="The Welcome screen"></figure>
+    <div>
+      <h3><span class="num">1</span>Welcome</h3>
+      <p>Tap <strong>Get started</strong>.</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <figure><img src="images/setup-2-country.png" alt="Choosing the country"></figure>
+    <div>
+      <h3><span class="num">2</span>Where is this display?</h3>
+      <p>Tap the country the display is in. This makes its Wi-Fi work where you live, and it picks sensible choices for the next steps (like °F or °C).</p>
+      <p>Don't see yours? Tap <strong>More countries…</strong> for the full list.</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <figure><img src="images/setup-3-timezone.png" alt="Choosing the time zone"></figure>
+    <div>
+      <h3><span class="num">3</span>Which time zone?</h3>
+      <p>Countries with more than one time zone show a list of cities, each with its current time. Swipe up and down to scroll, and tap the city nearest you, or any city in your time zone. In the US: <strong>New York</strong> for Eastern, <strong>Chicago</strong> for Central, <strong>Denver</strong> for Mountain, <strong>Phoenix</strong> for Arizona, <strong>Los Angeles</strong> for Pacific.</p>
+      <p>Countries with just one time zone skip this step.</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <figure><img src="images/setup-4-resort.png" alt="Choosing the resort"></figure>
+    <div>
+      <h3><span class="num">4</span>Which Disney resort?</h3>
+      <p>Tap the resort whose parks you want to see. The one nearest to you is chosen to start with (Disneyland on the US West Coast, Tokyo in Japan, and so on), but you can pick any of them.</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <figure><img src="images/setup-5-display.png" alt="Temperature, clock, and Sleep Mode choices"></figure>
+    <div>
+      <h3><span class="num">5</span>How should things look?</h3>
+      <p>Choose <strong>°F</strong> or <strong>°C</strong> for the weather, and a <strong>12-hour</strong> (2:30 PM) or <strong>24-hour</strong> (14:30) clock.</p>
+      <p><strong>Sleep Mode</strong> turns the screen off while the parks are closed for the night (<a href="#settings">chapter 10</a>). It's off unless you turn it on.</p>
+      <p>Park hours and show times are always in the resort's own local time, wherever the display is.</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <figure><img src="images/setup-6-wifi.png" alt="Choosing a Wi-Fi network"></figure>
+    <div>
+      <h3><span class="num">6</span>Connect to Wi-Fi</h3>
+      <p>Tap your network. The bars show its signal strength, and a lock means it needs a password. A network the display already knows says <strong>Saved</strong> and connects with one tap.</p>
+      <p>Don't see it? Tap <strong>Refresh</strong>. Still not there? Tap <strong>Other network…</strong> and type its name exactly.</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <figure><img src="images/setup-7-password.png" alt="Typing the Wi-Fi password"></figure>
+    <div>
+      <h3><span class="num">7</span>Type the password</h3>
+      <p>Use the keyboard on the screen. <kbd>⇧</kbd> types one capital letter, <kbd>123</kbd> switches to numbers and common symbols, <kbd>#+=</kbd> to more symbols, and <kbd>ABC</kbd> back to letters. <kbd>Show</kbd> lets you check what you've typed. Then tap <strong>Connect</strong>.</p>
+      <p>If it says the password is wrong, check capital letters and try again.</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <figure><img src="images/setup-8-done.png" alt="The final setup screen"></figure>
+    <div>
+      <h3><span class="num">8</span>You're all set!</h3>
+      <p>Tap <strong>Check for updates and restart</strong> to get the newest version right away, or <strong>Start using it now</strong>.</p>
+      <p>Checking for updates takes about a minute and a half. The screen goes dark and shows "Magic Starting…" again along the way; that's normal. Then the wait times appear.</p>
+      <p>Either way, it keeps itself up to date from then on.</p>
+    </div>
+  </div>
+
+  <div class="note"><strong>Changed your mind later?</strong>Every one of these choices can be changed afterward in Settings (<a href="#settings">chapter 10</a>), without going through setup again.</div>
+</section>
+
+<!-- ============================== At a glance ============================== -->
+<section class="chapter" id="glance">
+  <a class="back" href="#contents">↑ Contents</a><h1>2. The display at a glance</h1>
+  <p class="lead">Normally the display shows one ride at a time, in large type, moving on to the next every few seconds. This is the <strong>carousel</strong>.</p>
+
+  <figure class="callouts shot-m">
+    <img src="images/dash-carousel.png" alt="The carousel, with its parts numbered">
+    <span class="marker" style="left:20.5%;top:4.6%">1</span>
+    <span class="marker" style="left:72.4%;top:9.6%">2</span>
+    <span class="marker" style="left:80.1%;top:11%">3</span>
+    <span class="marker" style="left:85.3%;top:9.6%">4</span>
+    <span class="marker" style="left:93.4%;top:8.6%">5</span>
+    <span class="marker" style="left:4.5%;top:12%">6</span>
+    <span class="marker" style="left:96%;top:12.5%">7</span>
+    <span class="marker" style="left:23%;top:29%">8</span>
+    <span class="marker" style="left:61%;top:38.3%">9</span>
+    <span class="marker" style="left:68%;top:52%">10</span>
+    <span class="marker" style="left:58.5%;top:73.5%">11</span>
+    <span class="marker" style="left:12.5%;top:52.7%">12</span>
+    <span class="marker" style="left:12.5%;top:90.8%">13</span>
+    <span class="marker" style="left:58.7%;top:84%">14</span>
+    <span class="marker" style="left:85.8%;top:90.8%">15</span>
+    <span class="marker" style="left:50%;top:97.5%">16</span>
+  </figure>
+
+  <h3>Along the top</h3>
+  <ul class="legend">
+    <li><strong>1 · ALL and FAV.</strong> Show every park, or just your favorites (<a href="#favorites">chapter 7</a>).</li>
+    <li><strong>2 · Grid view.</strong> Switch between this one-ride-at-a-time view and a list of everything (<a href="#grid">chapter 5</a>).</li>
+    <li><strong>3 · Calendar.</strong> Today's date at the resort; tap it to count down to your trip (<a href="#trip">chapter 9</a>).</li>
+    <li><strong>4 · ⚙ Settings.</strong> The small gear left of the clock. Press and hold it (<a href="#settings">chapter 10</a>).</li>
+    <li><strong>5 · Clock.</strong> The time at the resort.</li>
+  </ul>
+  <h3>In the middle</h3>
+  <ul class="legend">
+    <li><strong>6 · Park weather</strong> at the resort right now, with a moon after dark.</li>
+    <li><strong>7 · Today's hours.</strong> When the park opens and closes, plus any special ticketed event.</li>
+    <li><strong>8 · The ride's name.</strong></li>
+    <li><strong>9 · Favorite.</strong> Tap to star the ride (☆ becomes ★).</li>
+    <li><strong>10 · Wait time</strong> in minutes, or a word saying what the ride is doing (<a href="#reading">chapter 3</a>).</li>
+    <li><strong>11 · Ignore.</strong> Stop showing this ride (<a href="#ignoring">chapter 8</a>).</li>
+    <li><strong>12 · ‹ and ›</strong> Go back a ride, or ahead.</li>
+  </ul>
+  <h3>Along the bottom</h3>
+  <ul class="legend">
+    <li><strong>13 · Play/pause.</strong> Stay on the current ride, or carry on.</li>
+    <li><strong>14 · The parks.</strong> A drawing of each park; the current ride's park is filled in. Tap one to see just that park (<a href="#parks">chapter 6</a>).</li>
+    <li><strong>15 · Where you are,</strong> e.g. ride 1 of 72.</li>
+    <li><strong>16 · The bottom strip:</strong> what's showing (All Parks, Favorites, or one park), your trip countdown, and when the wait times last came in.</li>
+  </ul>
+</section>
+
+<!-- ============================== Reading ============================== -->
+<section class="chapter" id="reading">
+  <a class="back" href="#contents">↑ Contents</a><h1>3. Reading wait times and statuses</h1>
+  <p class="lead">Each ride shows either its posted wait or a word saying what it's doing. Colors make long waits easy to spot from across the room.</p>
+  <table>
+    <tr><th>Shows</th><th>Meaning</th></tr>
+    <tr><td><span class="chip c-green">15 min</span></td><td>A posted wait of 20 minutes or less.</td></tr>
+    <tr><td><span class="chip c-yellow">35 min</span></td><td>A wait of 21–45 minutes.</td></tr>
+    <tr><td><span class="chip c-red">65 min</span></td><td>A wait of more than 45 minutes.</td></tr>
+    <tr><td><span class="chip c-green">Operating</span></td><td>Open, but with no wait time posted right now.</td></tr>
+    <tr><td><span class="chip c-gray">Down</span></td><td>Stopped for now, usually for a short breakdown. It's often back within the hour.</td></tr>
+    <tr><td><span class="chip c-dim">Opens 10:15 PM</span></td><td>Closed now, but opening later today.</td></tr>
+    <tr><td><span class="chip c-dim">Show 8:30 PM</span></td><td>A show or parade's next performance today. A character greeting reads <strong>Next 8:30 PM</strong>.</td></tr>
+    <tr><td><span class="chip c-gray">No more shows</span></td><td>Today's last performance is over (for a greeting: <strong>No more today</strong>).</td></tr>
+    <tr><td><span class="chip c-gray">Closed</span></td><td>Not running today, or closed for the rest of the day.</td></tr>
+  </table>
+  <p>All times are the resort's local time. Wait times are refreshed every 5 minutes; the "Updated" time in the bottom-right corner says when they last came in.</p>
+
+  <div class="pair narrow">
+    <figure><img src="images/dash-carousel-show.png" alt="A show in the carousel"><figcaption>A show, with its next performance time.</figcaption></figure>
+    <figure><img src="images/dash-closed.png" alt="A closed park"><figcaption>A park that's closed, and when it reopens (here in 24-hour time and °C).</figcaption></figure>
+  </div>
+  <p>When a park is closed, the carousel shows one card for the whole park, saying when it opens next, instead of a list of closed rides.</p>
+  <div class="note"><strong>Tokyo Disney Resort</strong>The wait-time service has no show, parade, or character-greeting times for Tokyo, and no hours for individual attractions. So in Tokyo, an attraction that opens later in the day reads "Closed" until it opens, and play areas appear as rides. Tap Ignore on any you don't want to see (<a href="#ignoring">chapter 8</a>).</div>
+</section>
+
+<!-- ============================== Carousel ============================== -->
+<section class="chapter" id="carousel">
+  <a class="back" href="#contents">↑ Contents</a><h1>4. The carousel</h1>
+  <p class="lead">The carousel moves to the next ride every few seconds, on its own.</p>
+  <ul>
+    <li><strong>Look at one ride for longer:</strong> tap the play/pause button at the bottom left (number 13 in <a href="#glance">chapter 2</a>). Tap it again to carry on.</li>
+    <li><strong>Step through by hand:</strong> tap <strong>‹</strong> or <strong>›</strong> at the sides.</li>
+    <li><strong>What's included:</strong> rides with a wait or that are running, shows with a performance still to come today, things opening later today, and anything you've starred. Rides that are closed for the day, and walk-throughs with no line, stay out of the carousel (they're still in the grid).</li>
+    <li><strong>On All Parks,</strong> rides from different parks are mixed together, so you see a bit of every park as it goes round.</li>
+  </ul>
+  <p>Long ride names wrap onto a second line; the wait shrinks a little to make room.</p>
+</section>
+
+<!-- ============================== Grid ============================== -->
+<section class="chapter" id="grid">
+  <a class="back" href="#contents">↑ Contents</a><h1>5. The grid</h1>
+  <p class="lead">To see everything at once, tap <strong>Grid view</strong> at the top. Tap <strong>Carousel view</strong> to go back.</p>
+  <figure class="shot-m"><img src="images/dash-grid.png" alt="The grid"></figure>
+  <ul>
+    <li><strong>Swipe up and down</strong> to scroll.</li>
+    <li>Everything is in two sections: <strong>Active</strong>, and <strong>Inactive</strong> at the bottom for anything you've ignored (<a href="#ignoring">chapter 8</a>).</li>
+    <li>Each section is split into groups: <strong>Rides &amp; Attractions</strong>, <strong>Shows</strong>, <strong>Meet &amp; Greets</strong>, and <strong>Exhibits &amp; Walk-throughs</strong>. Tap a group's name to fold it away or open it again.</li>
+    <li>Within a group, the longest waits come first, then running rides, then rides that are down, then what opens later, then what's closed.</li>
+    <li>On All Parks and Favorites, each card's corner says its park (e.g. "DL" for Disneyland Park).</li>
+  </ul>
+
+  <h2>See a ride up close</h2>
+  <p>Cards in the grid are small, so a long name can be cut off. Tap a card (anywhere but its buttons) to see it full size, with its whole name, its park, and its wait or status. You can star or ignore it from here too. Tap <strong>✕</strong> or anywhere outside it to close it; if it's left open, it closes by itself after a minute.</p>
+  <figure class="shot-xs"><img src="images/dash-grid-details.png" alt="A ride shown full size"></figure>
+</section>
+
+<!-- ============================== Parks ============================== -->
+<section class="chapter" id="parks">
+  <a class="back" href="#contents">↑ Contents</a><h1>6. Picking a park</h1>
+  <p class="lead">The drawings along the bottom of the screen are the resort's parks: a castle for Disneyland Park, for example. Tap one to show just that park; tap it again (or tap <strong>ALL</strong>) to go back to every park.</p>
+  <figure class="shot-m"><img src="images/dash-single-park.png" alt="Just Disneyland Park"><figcaption>Just Disneyland Park: its castle stays filled in, and the bottom strip says the park's name.</figcaption></figure>
+  <p>This works in both the carousel and the grid. While you're looking at one park, its drawing stays filled in; on All Parks, the carousel fills in the current ride's park instead.</p>
+</section>
+
+<!-- ============================== Favorites ============================== -->
+<section class="chapter" id="favorites">
+  <a class="back" href="#contents">↑ Contents</a><h1>7. Favorites</h1>
+  <p class="lead">Star the rides you care most about, and see just those with <strong>FAV</strong>.</p>
+  <ul>
+    <li><strong>To star a ride:</strong> tap <strong>☆ Favorite</strong> in the carousel, or the <strong>☆</strong> in a grid card's top corner. It turns into a gold ★. Tap it again to unstar.</li>
+    <li><strong>To see your favorites:</strong> tap <strong>FAV</strong> at the top left. Tap <strong>ALL</strong> to see every park again.</li>
+    <li>When there are favorites at your resort, the display starts on FAV when it's turned on.</li>
+  </ul>
+  <figure class="shot-m"><img src="images/dash-favorites.png" alt="The Favorites tab in the grid"><figcaption>Favorites, in the grid.</figcaption></figure>
+  <ul>
+    <li>Starred rides always appear, in both views, even walk-throughs that normally stay out of the carousel.</li>
+    <li>If a park with favorites is closed, FAV shows that park's "closed" card instead.</li>
+    <li>Favorites are kept for each resort separately: switching resorts in Settings doesn't lose them, and they come back when you switch back.</li>
+  </ul>
+</section>
+
+<!-- ============================== Ignoring ============================== -->
+<section class="chapter" id="ignoring">
+  <a class="back" href="#contents">↑ Contents</a><h1>8. Ignoring rides you don't care about</h1>
+  <p class="lead">Not interested in a particular ride, show, or play area? Ignore it, and it stops appearing in the carousel.</p>
+  <ul>
+    <li><strong>To ignore something:</strong> tap <strong>− Ignore</strong> in the carousel, or the round <strong>−</strong> in a grid card's bottom corner.</li>
+    <li><strong>To ignore a whole group</strong> (for example, every meet-and-greet): in the grid, tap <strong>Ignore all</strong> beside the group's name.</li>
+    <li><strong>To bring something back:</strong> find it in the grid's <strong>Inactive</strong> section, at the bottom, and tap its <strong>+</strong> (or <strong>Activate all</strong> for the whole group).</li>
+  </ul>
+  <figure class="shot-m"><img src="images/dash-grid-inactive.png" alt="The Inactive section at the bottom of the grid"><figcaption>Ignored rides wait in the Inactive section; + brings one back.</figcaption></figure>
+  <p>Ignoring is never permanent: anything you ignore can be brought back. New rides and shows always start out showing.</p>
+</section>
+
+<!-- ============================== Trip ============================== -->
+<section class="chapter" id="trip">
+  <a class="back" href="#contents">↑ Contents</a><h1>9. Counting down to your trip</h1>
+  <p class="lead">Tap the calendar at the top of the screen, then tap the day your trip starts.</p>
+  <figure class="shot-s"><img src="images/dash-calendar.png" alt="Choosing the trip date"></figure>
+  <p>The strip along the bottom of the screen then counts down to it, to the second:</p>
+  <figure class="shot-s"><img src="images/dash-countdown.png" alt="The countdown in the status bar"><figcaption>"Next Magical Day in 46 Days, 3 Hours…" along the bottom.</figcaption></figure>
+  <ul>
+    <li>Use <strong>‹</strong> and <strong>›</strong> to change months. Past days can't be picked.</li>
+    <li>On the day itself, it says <strong>See ya real soon!</strong>, and the day after, the countdown goes away by itself.</li>
+    <li>To remove it early, tap the calendar and then <strong>Clear</strong>.</li>
+  </ul>
+  <p>It counts down to midnight where you are.</p>
+</section>
+
+<!-- ============================== Settings ============================== -->
+<section class="chapter" id="settings">
+  <a class="back" href="#contents">↑ Contents</a><h1>10. Settings</h1>
+  <p class="lead"><strong>Press and hold the small gear (⚙)</strong> just left of the clock. It slowly fills with gold; keep your finger on it until the Settings screen opens, after about a second and a half. (Holding, rather than tapping, keeps Settings from opening by accident.) Tap a tab to change one thing; each change is saved as soon as you tap it. Tap <strong>Done</strong> to go back to the wait times. (The <strong>Reset</strong> tab is a factory reset: see <a href="#reset">chapter 12</a>.)</p>
+
+  <div class="pair narrow">
+    <figure><img src="images/settings-resort.png" alt="Resort tab"><figcaption><strong>Resort:</strong> switch to another Disney resort.</figcaption></figure>
+    <figure><img src="images/settings-display.png" alt="Display tab"><figcaption><strong>Display:</strong> °F or °C, a 12- or 24-hour clock, and Sleep Mode.</figcaption></figure>
+    <figure><img src="images/settings-wifi.png" alt="Wi-Fi tab"><figcaption><strong>Wi-Fi:</strong> the network it's on, or connect to another.</figcaption></figure>
+    <figure><img src="images/settings-location.png" alt="Location tab"><figcaption><strong>Location:</strong> the country and time zone the display is in.</figcaption></figure>
+  </div>
+
+  <h2>Sleep Mode</h2>
+  <p>With Sleep Mode on (in the Display tab), the screen turns off 10 minutes after the last park closes, and back on 10 minutes before the first one opens. An evening party with its own ticket counts as open.</p>
+  <p>To look at it while it's asleep, <strong>touch the screen once</strong>. If the parks are still closed, it turns off again after 10 minutes without a touch.</p>
+
+  <h2>About</h2>
+  <div class="step">
+    <figure><img src="images/settings-about.png" alt="About tab"></figure>
+    <div>
+      <p>Shows which version you have, and has a <strong>Check for updates and restart</strong> button (<a href="#updates">chapter 11</a>).</p>
+      <p>Below it, <strong>What's new</strong> lists the changes in each version, newest first, with the installed one marked. Tap a version to open or close it.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== Updates ============================== -->
+<section class="chapter" id="updates">
+  <a class="back" href="#contents">↑ Contents</a><h1>11. Updates</h1>
+  <p class="lead">The display installs new versions by itself, every <strong>Sunday at 4 AM</strong> (its local time), and then restarts. You don't need to do anything.</p>
+  <ul>
+    <li>It restarts every Sunday morning even when there's nothing new; that keeps it running smoothly.</li>
+    <li><strong>To update right away,</strong> hold ⚙, tap <strong>About</strong>, then <strong>Check for updates and restart</strong>. The screen says "Checking for updates…", then goes dark and shows "Magic Starting…" while it restarts; that's normal. About a minute and a half later, the wait times are back.</li>
+    <li>To see what changed, look at <strong>What's new</strong> in the About tab.</li>
+  </ul>
+  <p>Updates never change your settings, favorites, ignored rides, or trip date.</p>
+</section>
+
+<!-- ============================== Reset ============================== -->
+<section class="chapter" id="reset">
+  <a class="back" href="#contents">↑ Contents</a><h1>12. Factory reset</h1>
+  <p class="lead">A factory reset makes the display as good as new: use it before giving the display to someone else, or to start over.</p>
+  <div class="pair">
+    <figure><img src="images/settings-reset.png" alt="Reset tab"><figcaption>Hold ⚙, tap <strong>Reset</strong>, then <strong>Factory reset…</strong></figcaption></figure>
+    <figure><img src="images/settings-reset-confirm.png" alt="Reset confirmation"><figcaption>It lists what will be erased. Tap <strong>Erase everything</strong>, or <strong>Cancel</strong>.</figcaption></figure>
+  </div>
+  <p>It erases:</p>
+  <ul>
+    <li>the resort, temperature, clock, and Sleep Mode choices;</li>
+    <li>all favorites and ignored rides, at every resort;</li>
+    <li>the trip countdown;</li>
+    <li>every saved Wi-Fi network, so the display goes offline.</li>
+  </ul>
+  <p>The display then shows the setup screens from <a href="#setup">chapter 1</a>, ready for its new home. A reset can't be undone.</p>
+  <div class="note"><strong>Giving the display away?</strong>Set it up and try it on your own Wi-Fi first, then do a factory reset just before packing it. The new owner sets it up from the Welcome screen.</div>
+</section>
+
+<!-- ============================== Help ============================== -->
+<section class="chapter" id="help">
+  <a class="back" href="#contents">↑ Contents</a><h1>13. Tips and troubleshooting</h1>
+  <h3>The setup screens appeared by themselves, on the Wi-Fi step</h3>
+  <p>The display couldn't get online (a new router, a changed Wi-Fi password, or the Wi-Fi is down). Choose your network and type its password; it goes back to the wait times once it's connected.</p>
+  <h3>"Loading wait times…" doesn't go away</h3>
+  <p>The wait-time service may be slow or unreachable. The display tries again every 30 seconds by itself. If it stays that way for a long time, unplug the display, wait ten seconds, and plug it back in.</p>
+  <h3>A ride I expected isn't in the carousel</h3>
+  <p>Look in the grid: closed rides and walk-throughs stay out of the carousel unless you star them. If it's in the Inactive section at the bottom, it's been ignored; tap its <strong>+</strong> to bring it back.</p>
+  <h3>The times look wrong</h3>
+  <p>Park hours, show times, and the clock are the resort's local time, which may be different from yours. If the display's own time zone is wrong (it affects the trip countdown and the Sunday update time), fix it in Settings → Location.</p>
+  <h3>Can I make the screen dark at night?</h3>
+  <p>Yes: hold ⚙, tap <strong>Display</strong>, and turn on <strong>Sleep Mode</strong> (<a href="#settings">chapter 10</a>). It follows the hours of the parks you're showing, so for a resort in another time zone, the screen may be dark during your day.</p>
+  <h3>The screen is blank or frozen</h3>
+  <p>If Sleep Mode is on, touch the screen once: it may just be asleep. Otherwise, unplug the display, wait ten seconds, and plug it back in. It takes about a minute and a half to start.</p>
+  <h3>The display is somewhere else now</h3>
+  <p>Change its Wi-Fi, country, and time zone in Settings, or do a factory reset and set it up from scratch.</p>
+
+  <h2>About the data</h2>
+  <p>Wait times, show times, and park hours come from <strong>ThemeParks.wiki</strong>, and the weather from <strong>Open-Meteo</strong>. They're usually a few minutes behind what the parks' own apps show.</p>
+  <p class="small">This is an independent project. It isn't made, endorsed, or supported by The Walt Disney Company or any of its resorts. Park, attraction, and character names belong to their owners.</p>
+</section>
+
+<!-- ============================== Appendix ============================== -->
+<section class="chapter" id="appendix">
+  <a class="back" href="#contents">↑ Contents</a><h1>Appendix: setting up a new display</h1>
+  <p class="lead">For whoever builds the display. Its owner never needs this.</p>
+  <p>You need a Raspberry Pi (a Pi 4 or 5 is recommended; it was developed on a Pi 3 B+), a microSD card, a small screen (designed for 800x480), and a computer with Raspberry Pi Imager and a copy of this project.</p>
+  <ol>
+    <li><strong>Flash the card</strong> with Raspberry Pi Imager: <strong>Raspberry Pi OS with desktop</strong>. In its OS customisation, set a hostname, a username and password, your Wi-Fi network, and your locale.</li>
+    <li><strong>Leave the card in the computer</strong> and, from the project's folder, run <kbd>make sd</kbd> (on Windows: <kbd>python tools/prepare_sd.py</kbd>).</li>
+    <li><strong>Put the card in the Pi and power it on.</strong> It joins your Wi-Fi, installs itself, and restarts into the display, in about 15–20 minutes. You'll mostly see a plain desktop until then.</li>
+    <li><strong>Try it out,</strong> then do a <strong>factory reset</strong> (<a href="#reset">chapter 12</a>) before giving it away.</li>
+  </ol>
+  <p class="small">The full details, including setting up over SSH instead, are in the project's README: github.com/davelund750/disney-parks-wait-times</p>
+</section>
+
+</body>
+</html>
