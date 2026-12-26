@@ -12,6 +12,10 @@ kiosks installed whatever was on `main` each week.
 
 ## Unreleased
 
+No current unreleased changes.
+
+## 2.3.0 - 2026-12-26
+
 ### Added
 - Sleep Mode (Settings → Display, off by default): turns the screen off
   10 minutes after the last park closes, and back on 10 minutes before the
